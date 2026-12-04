@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Pytest">
+  <rect x="3" y="3" width="4" height="18" rx="1" fill="#0A9EDC"/>
+  <rect x="8.5" y="3" width="4" height="14" rx="1" fill="#F7B93E"/>
+  <rect x="14" y="3" width="4" height="10" rx="1" fill="#69C145"/>
+  <rect x="19.5" y="3" width="2.5" height="6" rx="1" fill="#EF4444"/>
+  <path fill="#0A9EDC" d="M2 2.5h20v1.8H2z"/>
+</svg>

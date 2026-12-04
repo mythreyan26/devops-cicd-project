@@ -6,6 +6,7 @@
   <meta name="description" content="DevOps CI/CD Service Web Dashboard - Health Monitoring, API Testing, and Pipeline Visualization">
   <title>DevOps Service Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/logo-loop.css') }}">
 </head>
 <body>
   <div class="dashboard-layout">
@@ -21,6 +22,7 @@
           <li><a href="#health" class="nav-link"><span>🩺</span> Health & Metrics</a></li>
           <li><a href="#calculator" class="nav-link"><span>🧮</span> API Tester</a></li>
           <li><a href="#pipeline" class="nav-link"><span>🚀</span> CI/CD Pipeline</a></li>
+          <li><a href="#tech-stack" class="nav-link"><span>🛠️</span> Tech Stack</a></li>
           <li><a href="https://github.com/mythreyan26/devops-cicd-project" target="_blank" rel="noopener noreferrer" class="nav-link"><span>📂</span> GitHub Repo ↗</a></li>
         </ul>
       </nav>
@@ -221,10 +223,98 @@
             </a>
           </div>
         </section>
+
+        <!-- Technology Stack LogoLoop Section -->
+        <section id="tech-stack" class="card" aria-labelledby="tech-stack-title">
+          <div class="tech-stack-header">
+            <h2 id="tech-stack-title" class="card-title"><span>🛠️</span> TECHNOLOGY STACK</h2>
+            <p class="tech-stack-subtitle">Powered by reliable development and automation tools.</p>
+          </div>
+
+          <div id="techStackLoop" class="logoloop logoloop--fade logoloop--scale-hover logoloop--show-labels" role="region" aria-label="Project Technology Stack">
+            <div class="logoloop__track">
+              <ul class="logoloop__list" role="list">
+                <li class="logoloop__item" tabindex="0" aria-label="Python">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/python.svg') }}" alt="Python" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Python</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Flask">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/flask.svg') }}" alt="Flask" data-theme-adapt="true" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Flask</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Docker">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/docker.svg') }}" alt="Docker" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Docker</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Docker Compose">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/docker-compose.svg') }}" alt="Docker Compose" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Docker Compose</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="GitHub Actions">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/github-actions.svg') }}" alt="GitHub Actions" loading="eager">
+                  </span>
+                  <span class="logoloop__label">GitHub Actions</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Pytest">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/pytest.svg') }}" alt="Pytest" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Pytest</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Gunicorn">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/gunicorn.svg') }}" alt="Gunicorn" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Gunicorn</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Linux">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/linux.svg') }}" alt="Linux" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Linux</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="Docker Hub">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/docker-hub.svg') }}" alt="Docker Hub" loading="eager">
+                  </span>
+                  <span class="logoloop__label">Docker Hub</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="HTML5">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/html5.svg') }}" alt="HTML5" loading="eager">
+                  </span>
+                  <span class="logoloop__label">HTML5</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="CSS3">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/css3.svg') }}" alt="CSS3" loading="eager">
+                  </span>
+                  <span class="logoloop__label">CSS3</span>
+                </li>
+                <li class="logoloop__item" tabindex="0" aria-label="JavaScript">
+                  <span class="logoloop__media">
+                    <img class="logoloop__img" src="{{ url_for('static', filename='svg/tech/javascript.svg') }}" alt="JavaScript" loading="eager">
+                  </span>
+                  <span class="logoloop__label">JavaScript</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
 
+  <script src="{{ url_for('static', filename='js/logo-loop.js') }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>
