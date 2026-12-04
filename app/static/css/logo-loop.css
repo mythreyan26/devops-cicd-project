@@ -1,0 +1,276 @@
+/* ==========================================================================
+   LogoLoop - Reusable Vanilla CSS Marquee Component
+   Inspired by React Bits LogoLoop (adapted for Flask + Vanilla JS/CSS)
+   ========================================================================== */
+
+.logoloop {
+  --logoloop-gap: 36px;
+  --logoloop-logoHeight: 36px;
+  --logoloop-fadeColor: var(--bg-card, #ffffff);
+  --logoloop-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1.5rem 0 1.75rem;
+  user-select: none;
+}
+
+.logoloop__track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.logoloop__list {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.logoloop__item {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--logoloop-gap);
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid transparent;
+  background-color: transparent;
+  outline: none;
+  transition:
+    background-color 180ms var(--logoloop-ease-out),
+    border-color 180ms var(--logoloop-ease-out);
+}
+
+.logoloop__link {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.logoloop__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--logoloop-logoHeight);
+  min-width: var(--logoloop-logoHeight);
+}
+
+.logoloop__img {
+  height: var(--logoloop-logoHeight);
+  width: auto;
+  max-width: calc(var(--logoloop-logoHeight) * 1.4);
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition:
+    transform 180ms var(--logoloop-ease-out),
+    filter 180ms var(--logoloop-ease-out),
+    opacity 180ms var(--logoloop-ease-out);
+}
+
+/* Adapt monochrome dark logos (e.g. Flask) in dark mode */
+[data-theme="dark"] .logoloop__img[data-theme-adapt="true"] {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+/* Optional Hover / Focus Labels */
+.logoloop__label {
+  position: absolute;
+  bottom: -0.25rem;
+  left: 50%;
+  transform: translate3d(-50%, 4px, 0);
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--text-main, #0f172a);
+  background-color: var(--bg-body, #f8fafc);
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--logoloop-ease-out),
+    transform 160ms var(--logoloop-ease-out);
+}
+
+.logoloop:not(.logoloop--show-labels) .logoloop__label {
+  display: none;
+}
+
+/* Pointer hover interactions gated to fine pointers */
+@media (hover: hover) and (pointer: fine) {
+  .logoloop--scale-hover .logoloop__item:hover .logoloop__img {
+    transform: scale(1.12);
+  }
+
+  .logoloop__item:hover {
+    background-color: var(--accent-light, #eff6ff);
+    border-color: var(--border-color, #e2e8f0);
+  }
+
+  .logoloop--show-labels .logoloop__item:hover .logoloop__label {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Keyboard focus accessibility */
+.logoloop__item:focus-within .logoloop__label,
+.logoloop__item:focus-visible .logoloop__label {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.logoloop--scale-hover .logoloop__item:focus-within .logoloop__img,
+.logoloop--scale-hover .logoloop__item:focus-visible .logoloop__img {
+  transform: scale(1.1);
+}
+
+/* Left & Right Edge Fade Masks */
+.logoloop--fade::before,
+.logoloop--fade::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(28px, 7%, 84px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.logoloop--fade::before {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    var(--logoloop-fadeColor) 0%,
+    transparent 100%
+  );
+}
+
+.logoloop--fade::after {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--logoloop-fadeColor) 0%,
+    transparent 100%
+  );
+}
+
+/* Tech Stack Section Header Styling */
+.tech-stack-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.tech-stack-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-primary, #2563eb);
+}
+
+.tech-stack-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted, #64748b);
+}
+
+/* Responsive Breakpoints (Tablet & Mobile) */
+@media (max-width: 860px) {
+  .logoloop {
+    --logoloop-gap: 28px;
+    --logoloop-logoHeight: 32px;
+    padding: 1.25rem 0 1.5rem;
+  }
+
+  .logoloop__item {
+    padding: 0.55rem 0.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .logoloop {
+    --logoloop-gap: 20px;
+    --logoloop-logoHeight: 28px;
+    padding: 1rem 0 1.35rem;
+  }
+
+  .logoloop__item {
+    padding: 0.45rem 0.6rem;
+  }
+
+  .logoloop--fade::before,
+  .logoloop--fade::after {
+    width: clamp(18px, 6%, 42px);
+  }
+}
+
+/* Reduced Motion Accessibility Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .logoloop {
+    padding: 1rem 0 0.5rem;
+  }
+
+  .logoloop--fade::before,
+  .logoloop--fade::after {
+    display: none;
+  }
+
+  .logoloop__track {
+    width: 100%;
+    transform: none !important;
+    justify-content: center;
+  }
+
+  .logoloop__list[aria-hidden="true"] {
+    display: none !important;
+  }
+
+  .logoloop__list {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .logoloop__item {
+    margin-right: 0;
+    gap: 0.45rem;
+    background-color: var(--bg-body, #f8fafc);
+    border-color: var(--border-color, #e2e8f0);
+    min-width: 96px;
+  }
+
+  .logoloop--show-labels .logoloop__label {
+    position: static;
+    transform: none !important;
+    opacity: 1 !important;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    color: var(--text-muted, #64748b);
+  }
+}

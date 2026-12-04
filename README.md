@@ -51,8 +51,13 @@ DevOps-CICD-Project/
 │       └── ci-cd.yml          # GitHub Actions CI/CD workflow
 ├── app/
 │   ├── static/
-│   │   ├── css/dashboard.css  # Responsive dashboard styles (dark & light themes)
-│   │   └── js/dashboard.js    # Health polling & interactive API calculation logic
+│   │   ├── css/
+│   │   │   ├── dashboard.css  # Responsive dashboard styles (dark & light themes)
+│   │   │   └── logo-loop.css  # Reusable LogoLoop marquee & responsive styles
+│   │   ├── js/
+│   │   │   ├── dashboard.js   # Health polling, calculator API & LogoLoop init
+│   │   │   └── logo-loop.js   # Reusable Vanilla JS LogoLoop marquee component
+│   │   └── svg/tech/          # Local SVG logos for the 12 project technologies
 │   ├── templates/
 │   │   └── dashboard.html     # Web dashboard template
 │   ├── __init__.py            # Flask application factory (create_app)
@@ -113,7 +118,7 @@ pip install -r requirements.txt
 ```bash
 pytest -v
 ```
-All 24 automated tests pass. The test suite covers positive calculation cases, invalid inputs, division by zero, booleans passed as numbers, unknown routes, and dashboard rendering.
+All 26 automated tests pass. The test suite covers positive calculation cases, invalid inputs, division by zero, booleans passed as numbers, unknown routes, dashboard rendering, and Technology Stack LogoLoop assets.
 
 ### 5. Run the Flask App Locally
 ```bash
@@ -161,6 +166,7 @@ Access the web dashboard in any browser at `http://localhost:5000/dashboard` or 
 - **Runtime Environment Metadata:** Displays application name, version, Python runtime, and environment (`production` / `development`).
 - **Interactive API Calculator:** Allows executing real calculations and testing error handling directly against `/api/v1/calculate` with formatted JSON inspection.
 - **CI/CD Pipeline Tracker:** Visual representation of pipeline stages with links to GitHub repository, Actions workflows, and Docker Hub tags.
+- **Technology Stack LogoLoop:** Reusable vanilla JS/CSS horizontal marquee displaying 12 local SVG logos (`Python`, `Flask`, `Docker`, `Docker Compose`, `GitHub Actions`, `Pytest`, `Gunicorn`, `Linux`, `Docker Hub`, `HTML5`, `CSS3`, `JavaScript`) with pause-on-hover, scale-on-hover, hover labels, theme adaptation, and `prefers-reduced-motion` fallback.
 - **Theme Support:** Dark and light mode toggle with system preference detection and `localStorage` persistence.
 
 ---
@@ -284,7 +290,7 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 
 ## Current Verification Status
 
-- **Local Tests**: Verified (24/24 tests passing locally via pytest).
+- **Local Tests**: Verified (26/26 tests passing locally via pytest).
 - **Local Container**: Verified (Docker Compose runs container healthy on port 5000).
 - **Remote GitHub Actions**: Verified (CI/CD pipeline passing on `main` branch).
 - **Docker Hub Publish**: Verified (`mythreyan26/devops-cicd-service` image published).
