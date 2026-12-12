@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ENVIRONMENT=production \
     PORT=5000
 
-# Install curl for container health check probes and remove package lists to keep image minimal
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Update base OS packages, install curl for container health check probes, and remove package lists to keep image minimal
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
