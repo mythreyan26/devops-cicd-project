@@ -23,14 +23,18 @@ def validate_operand(value: Any, field_name: str) -> tuple[float | None, str | N
         return None, f"Operand '{field_name}' cannot be null."
 
     if isinstance(value, (int, float)):
-        if math.isnan(value) or math.isinf(value):
+        try:
+            parsed = float(value)
+        except OverflowError:
+            return None, f"Operand '{field_name}' is too large to represent as a finite number."
+        if not math.isfinite(parsed):
             return None, f"Operand '{field_name}' must be a finite number."
-        return float(value), None
+        return parsed, None
 
     if isinstance(value, str):
         try:
             parsed = float(value.strip())
-            if math.isnan(parsed) or math.isinf(parsed):
+            if not math.isfinite(parsed):
                 return None, f"Operand '{field_name}' must be a finite number."
             return parsed, None
         except ValueError:
@@ -47,21 +51,27 @@ def calculate(operation: str, num1: float, num2: float) -> tuple[float | int | N
     """
     op = operation.strip().lower()
 
-    if op in ("add", "+", "addition"):
-        res = num1 + num2
-    elif op in ("subtract", "-", "subtraction"):
-        res = num1 - num2
-    elif op in ("multiply", "*", "multiplication"):
-        res = num1 * num2
-    elif op in ("divide", "/", "division"):
-        if num2 == 0:
-            return None, "Division by zero is not allowed."
-        res = num1 / num2
-    else:
-        return (
-            None,
-            f"Unsupported operation '{operation}'. Supported operations: add, subtract, multiply, divide.",
-        )
+    try:
+        if op in ("add", "+", "addition"):
+            res = num1 + num2
+        elif op in ("subtract", "-", "subtraction"):
+            res = num1 - num2
+        elif op in ("multiply", "*", "multiplication"):
+            res = num1 * num2
+        elif op in ("divide", "/", "division"):
+            if num2 == 0:
+                return None, "Division by zero is not allowed."
+            res = num1 / num2
+        else:
+            return (
+                None,
+                f"Unsupported operation '{operation}'. Supported operations: add, subtract, multiply, divide.",
+            )
+    except OverflowError:
+        return None, "Calculation result is out of finite numeric range."
+
+    if not math.isfinite(res):
+        return None, "Calculation result is out of finite numeric range."
 
     # Return integer if the number has no fractional component
     if isinstance(res, float) and res.is_integer():

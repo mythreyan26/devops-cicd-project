@@ -181,3 +181,44 @@ def test_demonstrating_failure_handling_with_hostile_inputs(client):
         assert body["error"] == "Bad Request"
         assert "message" in body
         assert "traceback" not in body
+
+
+@pytest.mark.parametrize(
+    "num1, num2, operation",
+    [
+        (1e308, 10, "multiply"),
+        (-1e308, 10, "multiply"),
+        (1e308, 1e308, "add"),
+        (1e308, 1e-10, "divide"),
+    ],
+)
+def test_calculate_rejects_non_finite_result(client, num1, num2, operation):
+    """Verify that finite inputs overflowing to inf/-inf return HTTP 400 Bad Request."""
+    payload = {"num1": num1, "num2": num2, "operation": operation}
+    response = client.post("/api/v1/calculate", json=payload)
+
+    assert response.status_code == 400
+    assert response.is_json
+    data = response.get_json()
+    assert data["error"] == "Bad Request"
+    assert "finite" in data["message"].lower()
+    assert "traceback" not in data
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"num1": 10**400, "num2": 1, "operation": "add"},
+        {"num1": 1, "num2": -(10**400), "operation": "multiply"},
+    ],
+)
+def test_calculate_rejects_huge_integer_operand(client, payload):
+    """Verify that huge integers exceeding float range return HTTP 400 instead of OverflowError 500."""
+    response = client.post("/api/v1/calculate", json=payload)
+
+    assert response.status_code == 400
+    assert response.is_json
+    data = response.get_json()
+    assert data["error"] == "Bad Request"
+    assert "too large" in data["message"].lower()
+    assert "traceback" not in data
