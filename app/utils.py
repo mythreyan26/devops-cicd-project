@@ -1,13 +1,13 @@
 """Utility functions for timestamping, input validation, and arithmetic calculations."""
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 from typing import Any
 
 
 def get_utc_timestamp() -> str:
     """Return the current UTC timestamp formatted in ISO 8601 with Z indicator."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def validate_operand(value: Any, field_name: str) -> tuple[float | None, str | None]:

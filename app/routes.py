@@ -1,6 +1,7 @@
 """API routes and endpoint definitions for the Flask application."""
 
 import sys
+
 from flask import Blueprint, current_app, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 

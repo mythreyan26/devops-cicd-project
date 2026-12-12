@@ -1,6 +1,7 @@
 """Pytest configuration and shared fixtures for Flask testing."""
 
 import pytest
+
 from app import create_app
 from app.config import TestingConfig
 
