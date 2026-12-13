@@ -9,6 +9,7 @@ class Config:
     APP_NAME: str = os.getenv("APP_NAME", "DevOps-CICD-Service")
     APP_VERSION: str = os.getenv("APP_VERSION", "1.0.0")
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+    GIT_SHA: str = os.getenv("GIT_SHA", "unknown")
     TESTING: bool = False
     DEBUG: bool = False
 

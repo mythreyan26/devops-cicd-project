@@ -19,11 +19,12 @@ def dashboard():
 
 @api_bp.route("/health", methods=["GET"])
 def health_check():
-    """Health check endpoint returning service health status and UTC timestamp."""
+    """Health check endpoint returning service health status, commit SHA, and UTC timestamp."""
     return (
         jsonify(
             {
                 "status": "healthy",
+                "commit_sha": current_app.config.get("GIT_SHA", "unknown"),
                 "timestamp": get_utc_timestamp(),
             }
         ),
@@ -33,12 +34,13 @@ def health_check():
 
 @api_bp.route("/api/v1/info", methods=["GET"])
 def app_info():
-    """Return runtime metadata including app name, version, python version, and environment."""
+    """Return runtime metadata including app name, version, commit SHA, python version, and environment."""
     return (
         jsonify(
             {
                 "app_name": current_app.config.get("APP_NAME", "DevOps-CICD-Service"),
                 "version": current_app.config.get("APP_VERSION", "1.0.0"),
+                "commit_sha": current_app.config.get("GIT_SHA", "unknown"),
                 "python_version": sys.version.split()[0],
                 "environment": current_app.config.get("ENVIRONMENT", "development"),
                 "timestamp": get_utc_timestamp(),

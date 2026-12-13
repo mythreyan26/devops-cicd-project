@@ -22,6 +22,10 @@ WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Stamp built image with the Git commit SHA after dependency installation so caches stay reusable
+ARG GIT_SHA=unknown
+ENV GIT_SHA=${GIT_SHA}
+
 # Copy application package and WSGI entrypoint
 COPY app /app/app
 COPY wsgi.py /app/wsgi.py
