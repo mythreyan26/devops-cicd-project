@@ -304,5 +304,5 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 
 - **Local Lint & Tests**: Verified (`ruff check .` passing; `31/31` tests passing locally via pytest).
 - **Runtime Dependency Isolation**: Verified (`requirements.txt` installed cleanly in a fresh venv with `pip check` passing).
-- **Trivy Scan & Local Container**: Verified for the `apt-get upgrade -y` + `requirements.txt` build (`0` fixable `HIGH`/`CRITICAL` CVEs via digest-pinned Trivy tarball scan; container healthy on port 5000). *(Re-verification pending after final `GIT_SHA` Dockerfile/README edits when Docker Desktop is running.)*
-- **Remote CI/CD & Render Deploy**: Workflow updated locally on branch `chore/ci-hardening-and-deploy`; remote CI, Docker Hub push, and live Render `/health` verification are pending push/merge to `main` and Render secret setup.
+- **Trivy Scan & Local Container**: Verified (`0` fixable `HIGH`/`CRITICAL` CVEs via digest-pinned Trivy tarball scan; container healthy on port 5000 with `GIT_SHA` reporting verified).
+- **Remote CI/CD & Render Deploy**: Unverified (workflow configured on branch `chore/ci-hardening-and-deploy`; live Render deployment and remote `/health` verification are pending merge to `main` and Render secret setup).
