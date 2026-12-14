@@ -15,17 +15,20 @@ flowchart LR
 
     subgraph CI["Stage 1: Continuous Integration"]
         GHA --> Setup[Setup Python 3.12]
-        Setup --> Install[Install Dependencies]
-        Install --> Tests[Run Pytest Suite]
+        Setup --> Install[Install Dev Dependencies]
+        Install --> Lint[Run Ruff Linter]
+        Lint --> Tests[Run Pytest Suite]
     end
 
-    subgraph CD["Stage 2: Continuous Deployment"]
-        Tests -->|Passed on main branch| Buildx[Setup Docker Buildx]
-        Buildx --> Login[Docker Hub Login via Secrets]
-        Login --> BuildPush[Build & Push Image]
+    subgraph CD["Stage 2: Continuous Delivery & Deployment"]
+        Tests -->|Passed on main branch| Buildx[Build Image Once]
+        Buildx --> Trivy[Trivy Scan HIGH/CRITICAL]
+        Trivy -->|0 Fixable CVEs| Login[Docker Hub Login via Secrets]
+        Login --> Push[Push Scanned Image]
+        Push --> Hub[(Docker Hub Registry\nmythreyan26/devops-cicd-service)]
+        Push --> Deploy[Trigger Render Deploy Hook]
+        Deploy --> Health[Verify /health + commit_sha]
     end
-
-    BuildPush --> Hub[(Docker Hub Registry\nmythreyan26/devops-cicd-service)]
 ```
 
 ---
@@ -35,10 +38,13 @@ flowchart LR
 - **Python 3.12 / Flask 3.1**: Simple, modular REST API.
 - **Gunicorn 26.2**: Production WSGI HTTP server inside the container.
 - **Pytest 9.1**: Automated unit tests, integration tests, and failure handling verification.
-- **Docker**: Containerization using an official `python:3.12-slim` base image.
+- **Ruff 0.17**: Fast Python linting (`ruff check .`) run in CI before tests.
+- **Docker**: Containerization using `python:3.12-slim` with `apt-get upgrade -y` security updates and runtime-only dependencies.
+- **Trivy**: Container image vulnerability scanning (blocking fixable `HIGH` and `CRITICAL` CVEs before push).
 - **Docker Compose**: Local multi-container orchestration and port mapping.
-- **GitHub Actions**: CI/CD pipeline automation for testing on pushes/pull requests and publishing on main pushes.
+- **GitHub Actions**: CI/CD pipeline automation for linting/testing on PRs and scanning, publishing, and Render deployment on `main` pushes.
 - **Docker Hub**: Container registry for hosting built images (`mythreyan26/devops-cicd-service`).
+- **Render**: Image-based Web Service hosting configured via deploy hook and `/health` commit SHA verification.
 
 ---
 
@@ -74,7 +80,8 @@ DevOps-CICD-Project/
 ├── docker-compose.yml         # Local container orchestration file
 ├── PROJECT_STANDARDS.md       # Permanent engineering principles and guidelines
 ├── pytest.ini                 # Pytest root path and test discovery configuration
-├── requirements.txt           # Python dependencies
+├── requirements.txt           # Production runtime Python dependencies
+├── requirements-dev.txt       # Development & CI dependencies (pytest, ruff)
 ├── wsgi.py                    # Entrypoint for running the app
 └── README.md                  # Project documentation and setup guide
 ```
@@ -105,15 +112,18 @@ source .venv/bin/activate
 ```
 
 ### 3. Install Dependencies
+For local development, linting, and testing:
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
+*(Production containers install only `requirements.txt`.)*
 
-### 4. Run the Test Suite
+### 4. Run Linter and Test Suite
 ```bash
+ruff check .
 pytest -v
 ```
-All 24 automated tests pass. The test suite covers positive calculation cases, invalid inputs, division by zero, booleans passed as numbers, unknown routes, and dashboard rendering.
+All 31 automated tests pass. The test suite covers positive calculation cases, invalid inputs, numeric overflow (`1e308 * 10`, `10**400`), division by zero, booleans passed as numbers, unknown routes, dashboard rendering, and `/health` / `/api/v1/info` commit SHA reporting.
 
 ### 5. Run the Flask App Locally
 ```bash
@@ -166,20 +176,21 @@ Access the web dashboard in any browser at `http://localhost:5000/dashboard` or 
 ---
 
 ### 2. Health Check (`GET /health`)
-Used by Docker health checks and monitoring probes.
+Used by Docker health checks, Render rollout verification, and monitoring probes.
 ```bash
 curl -i http://localhost:5000/health
 ```
 **Response (200 OK):**
 ```json
 {
+  "commit_sha": "unknown",
   "status": "healthy",
   "timestamp": "2026-11-01T13:26:58.501190+00:00"
 }
 ```
 
 ### 3. Application Info (`GET /api/v1/info`)
-Returns application name, version, Python runtime version, and environment.
+Returns application name, version, commit SHA, Python runtime version, and environment.
 ```bash
 curl -i http://localhost:5000/api/v1/info
 ```
@@ -187,6 +198,7 @@ curl -i http://localhost:5000/api/v1/info
 ```json
 {
   "app_name": "DevOps-CICD-Service",
+  "commit_sha": "unknown",
   "environment": "development",
   "python_version": "3.14.7",
   "timestamp": "2026-11-01T13:27:15.731266+00:00",
@@ -263,29 +275,34 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 | :--- | :--- | :--- |
 | `DOCKERHUB_USERNAME` | Docker Hub username | `mythreyan26` |
 | `DOCKERHUB_TOKEN` | Docker Hub Personal Access Token (Read/Write) | `dckr_pat_...` |
+| `RENDER_DEPLOY_HOOK_URL` | Render image-based service deploy hook URL | `https://api.render.com/deploy/srv-...` |
+| `RENDER_SERVICE_URL` | Public URL of the deployed Render service | `https://your-service.onrender.com` |
 
 > [!NOTE]
 > Generate the access token in Docker Hub via **Account Settings > Security > Personal access tokens**. Never use your account password.
 
 ### Workflow Logic
-- **Pull Requests to `main`**: Runs the `test` job only. If any test fails, the pull request check fails. Secrets are not exposed to PR runs.
-- **Pushes to `main`**: Runs the `test` job first. If all tests pass, it proceeds to the `publish` job, logs into Docker Hub, builds the container, and tags it with `:latest` and `:${{ github.sha }}`.
+- **Pull Requests to `main`**: Runs the `test` job only (`ruff check .` and `python -m pytest -v` using `requirements-dev.txt`). Secrets are not exposed to PR runs.
+- **Pushes to `main`**:
+  1. `test`: Runs `ruff check .` and `python -m pytest -v`.
+  2. `publish`: Builds the Docker image once (`load: true`, `GIT_SHA=${{ github.sha }}`), scans it with commit-SHA-pinned `aquasecurity/trivy-action` (failing on fixable `HIGH`/`CRITICAL` vulnerabilities), and pushes that exact scanned image (`:${{ github.sha }}` and `:latest`) to Docker Hub only if the scan passes.
+  3. `deploy`: Runs after `publish` succeeds, triggers the Render deploy hook with `imgURL=docker.io/mythreyan26/devops-cicd-service:${{ github.sha }}`, and polls `/health` until it reports `status: "healthy"` and `commit_sha` matching `${{ github.sha }}`.
 
 ---
 
 ## Security & Container Practices
 
 1. **Non-Root User**: Inside the container, the application runs as `appuser` (UID 1000) instead of root to minimize host security risks.
-2. **Lean Base Image**: Uses `python:3.12-slim` to reduce container footprint by omitting compiler toolchains and development packages not needed at runtime (verified at 226 MB uncompressed local disk usage, 54.8 MB compressed content size).
-3. **No Hardcoded Secrets**: Docker Hub credentials are never stored in source code or committed configuration. They are configured as GitHub Actions repository secrets (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`) and supplied only at pipeline runtime.
-4. **Sanitized Error Responses**: Application errors return clean JSON messages without leaking internal tracebacks.
+2. **Runtime-Only Container Dependencies & Patched Base Image**: Uses `python:3.12-slim` with `apt-get upgrade -y` OS security updates and installs only `requirements.txt` (keeping `pytest` and `ruff` out of the production image).
+3. **Pre-Push Vulnerability Gate**: Built images are scanned with Trivy (`HIGH`/`CRITICAL`, `ignore-unfixed: true`) before pushing to Docker Hub, with `trivy-action` pinned to a verified full commit SHA.
+4. **No Hardcoded Secrets**: Docker Hub and Render credentials are configured as GitHub Actions repository secrets (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `RENDER_DEPLOY_HOOK_URL`, `RENDER_SERVICE_URL`) and are never printed or committed.
+5. **Sanitized Error Responses**: Application errors return clean JSON messages (including `400 Bad Request` on numeric overflows) without leaking internal tracebacks.
 
 ---
 
 ## Current Verification Status
 
-- **Local Tests**: Verified (24/24 tests passing locally via pytest).
-- **Local Container**: Verified (Docker Compose runs container healthy on port 5000).
-- **Remote GitHub Actions**: Verified (CI/CD pipeline passing on `main` branch).
-- **Docker Hub Publish**: Verified (`mythreyan26/devops-cicd-service` image published).
-- **Project Outputs**: Verified (Live dashboard, API validation, and workflow screenshots embedded).
+- **Local Lint & Tests**: Verified (`ruff check .` passing; `31/31` tests passing locally via pytest).
+- **Runtime Dependency Isolation**: Verified (`requirements.txt` installed cleanly in a fresh venv with `pip check` passing).
+- **Trivy Scan & Local Container**: Verified (`0` fixable `HIGH`/`CRITICAL` CVEs via digest-pinned Trivy tarball scan; container healthy on port 5000 with `GIT_SHA` reporting verified).
+- **Remote CI/CD & Render Deploy**: Unverified (workflow configured on branch `chore/ci-hardening-and-deploy`; live Render deployment and remote `/health` verification are pending merge to `main` and Render secret setup).

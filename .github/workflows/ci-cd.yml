@@ -33,7 +33,11 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Run linter (ruff)
+        run: |
+          ruff check .
 
       - name: Run automated test suite
         run: |
@@ -53,18 +57,103 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Build container image (once, loaded locally for scanning)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ env.DOCKER_IMAGE }}:latest
+            ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+
+      - name: Scan built Docker image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "image"
+          image-ref: "${{ env.DOCKER_IMAGE }}:${{ github.sha }}"
+          format: "table"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "1"
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push container image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: |
-            ${{ env.DOCKER_IMAGE }}:latest
-            ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+      - name: Push scanned container image to Docker Hub
+        run: |
+          docker push "${{ env.DOCKER_IMAGE }}:${{ github.sha }}"
+          docker push "${{ env.DOCKER_IMAGE }}:latest"
+
+  deploy:
+    name: Continuous Deployment (Render)
+    needs: [test, publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Trigger Render deployment for commit SHA image
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE_REF: docker.io/${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "Missing RENDER_DEPLOY_HOOK_URL secret." >&2
+            exit 1
+          fi
+          sep="?"
+          case "$RENDER_DEPLOY_HOOK_URL" in
+            *\?*) sep="&" ;;
+          esac
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}${sep}imgURL=${IMAGE_REF}" > /dev/null
+          echo "Triggered Render deployment for ${IMAGE_REF}."
+
+      - name: Wait for /health to report healthy with matching commit SHA
+        env:
+          RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$RENDER_SERVICE_URL" ]; then
+            echo "Missing RENDER_SERVICE_URL secret." >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          base_url = os.environ["RENDER_SERVICE_URL"].rstrip("/")
+          expected_sha = os.environ["EXPECTED_SHA"]
+          health_url = f"{base_url}/health"
+          deadline = time.monotonic() + 300
+
+          attempt = 0
+          while time.monotonic() < deadline:
+              attempt += 1
+              try:
+                  with urllib.request.urlopen(health_url, timeout=10) as resp:
+                      status_code = resp.status
+                      body = json.loads(resp.read().decode("utf-8"))
+                  status = body.get("status")
+                  commit_sha = body.get("commit_sha")
+                  print(f"Attempt {attempt}: HTTP {status_code}, status={status}, commit_sha={commit_sha}")
+                  if status_code == 200 and status == "healthy" and commit_sha == expected_sha:
+                      print(f"Verified healthy deployment matching commit {expected_sha}.")
+                      sys.exit(0)
+              except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+                  print(f"Attempt {attempt}: waiting for service ({type(exc).__name__})")
+              time.sleep(10)
+
+          print(f"Timed out waiting for /health to report commit_sha={expected_sha}.", file=sys.stderr)
+          sys.exit(1)
+          PY
