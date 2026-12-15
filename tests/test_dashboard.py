@@ -15,6 +15,12 @@ def test_dashboard_route_success(client):
     assert 'id="responseCodeBox"' in html
     assert "https://github.com/mythreyan26/devops-cicd-project" in html
     assert "https://hub.docker.com/repository/docker/mythreyan26/devops-cicd-service/tags" in html
+    assert "ruff check ." in html
+    assert "33-test Pytest suite" in html
+    assert "Trivy Security Scan" in html
+    assert "HIGH" in html and "CRITICAL" in html
+    assert "Render Deploy" in html
+    assert "commit_sha" in html
 
 
 def test_root_route_serves_dashboard(client):
