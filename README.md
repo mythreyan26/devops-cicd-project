@@ -6,7 +6,7 @@
 ![Flask 3.1](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
 
-**Live Demo:** https://LIVE_URL_HERE/ ([Health Check](https://LIVE_URL_HERE/health))
+**Live Demo:** https://devops-cicd-service-latest.onrender.com/ ([Health Check](https://devops-cicd-service-latest.onrender.com/health))
 
 This is a 2-week DevOps internship project based on **Project 4** of the Elevate Labs internship guidelines.
 
@@ -288,7 +288,7 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 | `DOCKERHUB_USERNAME` | Docker Hub username | `mythreyan26` |
 | `DOCKERHUB_TOKEN` | Docker Hub Personal Access Token (Read/Write) | `dckr_pat_...` |
 | `RENDER_DEPLOY_HOOK_URL` | Render image-based service deploy hook URL | `https://api.render.com/deploy/srv-...` |
-| `RENDER_SERVICE_URL` | Public URL of the deployed Render service | `https://LIVE_URL_HERE` |
+| `RENDER_SERVICE_URL` | Public URL of the deployed Render service | `https://your-service.onrender.com` |
 
 > [!NOTE]
 > Generate the access token in Docker Hub via **Account Settings > Security > Personal access tokens**. Never use your account password.
