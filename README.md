@@ -64,6 +64,7 @@ flowchart LR
 ```
 DevOps-CICD-Project/
 ├── .github/
+│   ├── dependabot.yml         # Weekly dependency updates (pip, docker, actions)
 │   └── workflows/
 │       └── ci-cd.yml          # GitHub Actions CI/CD workflow
 ├── app/
@@ -326,7 +327,7 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 - **Terraform:** Manage cloud/Render resources and configuration declaratively as Infrastructure as Code.
 - **Kubernetes Deployment:** Add Kubernetes manifests (`Deployment`, `Service`, `Ingress`, probes) or a Helm chart for portable cluster orchestration.
 - **Prometheus & Grafana Monitoring:** Instrument Flask with `/metrics` (request rate, latency histograms, error counts) and add Prometheus/Grafana dashboards.
-- **Dependabot:** Automate weekly dependency update PRs across `pip`, `docker`, and `github-actions` ecosystems.
+- **Dependabot:** Automated dependency PR triage and auto-merge rules (weekly `pip`, `docker`, and `github-actions` checks are configured in [.github/dependabot.yml](.github/dependabot.yml)).
 
 ---
 
