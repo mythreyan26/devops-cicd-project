@@ -1,8 +1,16 @@
-# CI/CD Pipeline with GitHub Actions & Docker (No Cloud Needed)
+# CI/CD Pipeline for a Flask API: GitHub Actions, Docker, Trivy & Render
 
-This is my 2-week DevOps internship project based on **Project 4** of the Elevate Labs internship guidelines.
+[![CI/CD Pipeline](https://github.com/mythreyan26/devops-cicd-project/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/mythreyan26/devops-cicd-project/actions/workflows/ci-cd.yml)
+[![Docker Hub](https://img.shields.io/docker/v/mythreyan26/devops-cicd-service?label=Docker%20Hub&logo=docker&sort=semver)](https://hub.docker.com/r/mythreyan26/devops-cicd-service)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Flask 3.1](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
 
-The goal of this project is to build an end-to-end CI/CD pipeline that tests a Python Flask API, packages it into a Docker container, and publishes the image to Docker Hub using GitHub Actions—without using any paid cloud services.
+**Live Demo:** https://devops-cicd-service-latest.onrender.com/ ([Health Check](https://devops-cicd-service-latest.onrender.com/health))
+
+This is a 2-week DevOps internship project based on **Project 4** of the Elevate Labs internship guidelines.
+
+The goal of this project is to build an end-to-end CI/CD pipeline that lints and tests a Python Flask API, builds and security-scans a Docker image with Trivy, publishes the verified image to Docker Hub, and deploys that exact commit SHA image to Render using GitHub Actions.
 
 ---
 
@@ -13,21 +21,24 @@ flowchart LR
     Dev([Developer]) -->|git push| GH[GitHub Repository]
     GH -->|Trigger| GHA[GitHub Actions Runner]
 
-    subgraph CI["Stage 1: Continuous Integration"]
+    subgraph CI["Stage 1: Continuous Integration (test)"]
         GHA --> Setup[Setup Python 3.12]
-        Setup --> Install[Install Dev Dependencies]
-        Install --> Lint[Run Ruff Linter]
-        Lint --> Tests[Run Pytest Suite]
+        Setup --> Install[Install requirements-dev.txt]
+        Install --> Lint[Run ruff check .]
+        Lint --> Tests[Run pytest -v]
     end
 
-    subgraph CD["Stage 2: Continuous Delivery & Deployment"]
-        Tests -->|Passed on main branch| Buildx[Build Image Once]
+    subgraph CD["Stage 2: Security Scan & Publish (publish)"]
+        Tests -->|Passed on push to main| Buildx[Build Image Once with GIT_SHA]
         Buildx --> Trivy[Trivy Scan HIGH/CRITICAL]
-        Trivy -->|0 Fixable CVEs| Login[Docker Hub Login via Secrets]
-        Login --> Push[Push Scanned Image]
+        Trivy -->|Exit 0| Login[Docker Hub Login via Secrets]
+        Login --> Push[Push :sha and :latest]
         Push --> Hub[(Docker Hub Registry\nmythreyan26/devops-cicd-service)]
-        Push --> Deploy[Trigger Render Deploy Hook]
-        Deploy --> Health[Verify /health + commit_sha]
+    end
+
+    subgraph DeployStage["Stage 3: Continuous Deployment (deploy)"]
+        Push -->|After publish succeeds| Deploy[Trigger Render Deploy Hook imgURL=:sha]
+        Deploy --> Health[Poll /health until healthy + matching commit_sha]
     end
 ```
 
@@ -53,6 +64,7 @@ flowchart LR
 ```
 DevOps-CICD-Project/
 ├── .github/
+│   ├── dependabot.yml         # Weekly dependency updates (pip, docker, actions)
 │   └── workflows/
 │       └── ci-cd.yml          # GitHub Actions CI/CD workflow
 ├── app/
@@ -176,32 +188,32 @@ Access the web dashboard in any browser at `http://localhost:5000/dashboard` or 
 ---
 
 ### 2. Health Check (`GET /health`)
-Used by Docker health checks, Render rollout verification, and monitoring probes.
+Used by Docker health checks, Render rollout verification, and monitoring probes. In local non-Docker runs `commit_sha` defaults to `"unknown"`; CI injects it during the Docker build via `--build-arg GIT_SHA=${{ github.sha }}`.
 ```bash
 curl -i http://localhost:5000/health
 ```
-**Response (200 OK):**
+**Example Response from Deployed Container (200 OK):**
 ```json
 {
-  "commit_sha": "unknown",
+  "commit_sha": "416a7ea1ff7cb1d68de318a6e9312ab0e6749694",
   "status": "healthy",
-  "timestamp": "2026-11-01T13:26:58.501190+00:00"
+  "timestamp": "2026-12-14T14:05:31.184971+00:00"
 }
 ```
 
 ### 3. Application Info (`GET /api/v1/info`)
-Returns application name, version, commit SHA, Python runtime version, and environment.
+Returns application name, version, commit SHA (injected via `GIT_SHA` in Docker/CI), Python runtime version (`3.12` inside the container), and environment.
 ```bash
 curl -i http://localhost:5000/api/v1/info
 ```
-**Response (200 OK):**
+**Example Response from Deployed Container (200 OK):**
 ```json
 {
   "app_name": "DevOps-CICD-Service",
-  "commit_sha": "unknown",
-  "environment": "development",
-  "python_version": "3.14.7",
-  "timestamp": "2026-11-01T13:27:15.731266+00:00",
+  "commit_sha": "416a7ea1ff7cb1d68de318a6e9312ab0e6749694",
+  "environment": "production",
+  "python_version": "3.12.16",
+  "timestamp": "2026-12-14T14:05:31.184971+00:00",
   "version": "1.0.0"
 }
 ```
@@ -260,7 +272,7 @@ Automated and manual validation of API routes via PowerShell `Invoke-RestMethod`
 ---
 
 ### 3. GitHub Actions CI/CD Pipeline
-Continuous Integration and Deployment workflow execution on GitHub Actions (`mythreyan26/devops-cicd-project`). Successful runs on the `main` branch verify the automated Pytest suite (24/24 passed), Docker build, and container publishing stages.
+Continuous Integration and Deployment workflow execution on GitHub Actions (`mythreyan26/devops-cicd-project`). Runs on `main` execute linting (`ruff`), the automated Pytest suite (31/31 tests), Docker build, Trivy image scan, Docker Hub publishing, and Render deployment verification.
 
 ![GitHub Actions CI/CD Pipeline](screenshots/03-github-actions-cicd-pipeline.png)
 
@@ -300,9 +312,30 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 
 ---
 
+## What I Learned
+
+- **Validating both inputs and computed outputs:** Checking `math.isnan` / `math.isinf` on inputs alone missed float overflow (`1e308 * 10` → `inf`) and `OverflowError` on huge integers (`10**400`); catching `OverflowError` and checking `math.isfinite()` on both sides keeps error responses cleanly at HTTP `400`.
+- **Separating runtime and dev dependencies:** Moving `pytest` and `ruff` into `requirements-dev.txt` while verifying `requirements.txt` in a fresh venv with `pip check` shrinks the production image and reduces its vulnerability surface.
+- **Scanning without rebuilding:** Using `docker/build-push-action` with `load: true, push: false`, scanning the local image with commit-SHA-pinned `trivy-action`, and pushing with `docker push` ensures the exact scanned image reaches Docker Hub.
+- **Patching base OS CVEs cleanly:** Rebuilding with `apt-get upgrade -y` resolved fixable `HIGH` Debian OS vulnerabilities found by Trivy instead of ignoring or lowering severity thresholds.
+- **Verifying commit identity on `/health`:** During Render's rollout in run #8, the previous container returned HTTP `200` on `/health` (`commit_sha=None`) for the first 3 attempts before the new container (`commit_sha=416a7ea...`) took over, proving why commit-SHA verification prevents false-positive deploy checks.
+
+---
+
+## Future Improvements
+
+- **Terraform:** Manage cloud/Render resources and configuration declaratively as Infrastructure as Code.
+- **Kubernetes Deployment:** Add Kubernetes manifests (`Deployment`, `Service`, `Ingress`, probes) or a Helm chart for portable cluster orchestration.
+- **Prometheus & Grafana Monitoring:** Instrument Flask with `/metrics` (request rate, latency histograms, error counts) and add Prometheus/Grafana dashboards.
+- **Dependabot:** Automated dependency PR triage and auto-merge rules (weekly `pip`, `docker`, and `github-actions` checks are configured in [.github/dependabot.yml](.github/dependabot.yml)).
+
+---
+
 ## Current Verification Status
 
-- **Local Lint & Tests**: Verified (`ruff check .` passing; `31/31` tests passing locally via pytest).
-- **Runtime Dependency Isolation**: Verified (`requirements.txt` installed cleanly in a fresh venv with `pip check` passing).
-- **Trivy Scan & Local Container**: Verified (`0` fixable `HIGH`/`CRITICAL` CVEs via digest-pinned Trivy tarball scan; container healthy on port 5000 with `GIT_SHA` reporting verified).
-- **Remote CI/CD & Render Deploy**: Unverified (workflow configured on branch `chore/ci-hardening-and-deploy`; live Render deployment and remote `/health` verification are pending merge to `main` and Render secret setup).
+Verified from [ci-cd.yml](.github/workflows/ci-cd.yml) and GitHub Actions **Run #8** on `main` (PR #20 merge commit `416a7ea1ff7cb1d68de318a6e9312ab0e6749694`):
+
+- **CI (`test` job):** Passed (`ruff check .` passed with `All checks passed!`; `python -m pytest -v` passed `31/31` tests).
+- **Security Scan & Publish (`publish` job):** Passed (`docker/build-push-action` built once with `GIT_SHA=416a7ea...`, `aquasecurity/trivy-action` `HIGH,CRITICAL` / `ignore-unfixed: true` gate passed, and the scanned image was pushed to `mythreyan26/devops-cicd-service:416a7ea1ff7cb1d68de318a6e9312ab0e6749694` and `:latest`).
+- **Deploy & Health Check (`deploy` job):** Passed (triggered Render deploy hook with `imgURL=docker.io/mythreyan26/devops-cicd-service:416a7ea1ff7cb1d68de318a6e9312ab0e6749694` and verified `/health` returned HTTP `200`, `status=healthy`, and `commit_sha=416a7ea1ff7cb1d68de318a6e9312ab0e6749694` on attempt 4).
+- **Local Verification:** `ruff check .` (`All checks passed!`), `pytest -v` (`31/31`), isolated `requirements.txt` `pip check`, and Docker Compose health check with `GIT_SHA` passed.
