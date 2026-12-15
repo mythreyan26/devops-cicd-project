@@ -180,33 +180,49 @@
             <!-- Stage 1 -->
             <div class="pipeline-step">
               <span class="pipeline-step-num">Stage 1</span>
-              <h3 class="pipeline-step-title">Git Push to Main</h3>
-              <p class="pipeline-step-desc">Developer pushes clean commits with verified standards to repository.</p>
+              <h3 class="pipeline-step-title">Push / PR to Main</h3>
+              <p class="pipeline-step-desc">Pushes and pull requests to <code>main</code> trigger the GitHub Actions CI/CD workflow.</p>
               <span class="pipeline-step-badge">Trigger</span>
             </div>
 
             <!-- Stage 2 -->
             <div class="pipeline-step">
               <span class="pipeline-step-num">Stage 2</span>
-              <h3 class="pipeline-step-title">GitHub Actions CI</h3>
-              <p class="pipeline-step-desc">Runner sets up Python 3.12, installs requirements, and runs complete 22-test Pytest suite.</p>
-              <span class="pipeline-step-badge">Automated Gate</span>
+              <h3 class="pipeline-step-title">Ruff Lint &amp; Pytest</h3>
+              <p class="pipeline-step-desc">Sets up Python 3.12, installs <code>requirements-dev.txt</code>, runs <code>ruff check .</code>, and executes the 33-test Pytest suite.</p>
+              <span class="pipeline-step-badge">CI Gate</span>
             </div>
 
             <!-- Stage 3 -->
             <div class="pipeline-step">
               <span class="pipeline-step-num">Stage 3</span>
-              <h3 class="pipeline-step-title">Docker Buildx Build</h3>
-              <p class="pipeline-step-desc">Builds minimal non-root container with curl health check probe. Only runs if tests pass.</p>
-              <span class="pipeline-step-badge">Containerized</span>
+              <h3 class="pipeline-step-title">Docker Buildx</h3>
+              <p class="pipeline-step-desc">On <code>main</code> pushes, builds the non-root container once (<code>load: true</code>) stamped with <code>GIT_SHA</code>.</p>
+              <span class="pipeline-step-badge">Built Once</span>
             </div>
 
             <!-- Stage 4 -->
             <div class="pipeline-step">
               <span class="pipeline-step-num">Stage 4</span>
-              <h3 class="pipeline-step-title">Docker Hub Registry</h3>
-              <p class="pipeline-step-desc">Pushes image tagged with commit SHA and <code>:latest</code> using GitHub Secrets.</p>
+              <h3 class="pipeline-step-title">Trivy Security Scan</h3>
+              <p class="pipeline-step-desc">Scans the built image with pinned Trivy and blocks fixable <code>HIGH</code> and <code>CRITICAL</code> CVEs before push.</p>
+              <span class="pipeline-step-badge">Security Gate</span>
+            </div>
+
+            <!-- Stage 5 -->
+            <div class="pipeline-step">
+              <span class="pipeline-step-num">Stage 5</span>
+              <h3 class="pipeline-step-title">Docker Hub Push</h3>
+              <p class="pipeline-step-desc">Logs in after Trivy passes and pushes the exact scanned <code>:&lt;sha&gt;</code> and <code>:latest</code> image tags.</p>
               <span class="pipeline-step-badge">Published</span>
+            </div>
+
+            <!-- Stage 6 -->
+            <div class="pipeline-step">
+              <span class="pipeline-step-num">Stage 6</span>
+              <h3 class="pipeline-step-title">Render Deploy &amp; Verify</h3>
+              <p class="pipeline-step-desc">Triggers Render deploy hook with commit-SHA <code>imgURL</code> and polls <code>/health</code> until <code>commit_sha</code> matches.</p>
+              <span class="pipeline-step-badge">Live Verified</span>
             </div>
           </div>
 
