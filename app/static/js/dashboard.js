@@ -257,4 +257,28 @@
       });
     });
   }
+
+  // --------------------------------------------------------------------------
+  // 4. Technology Stack LogoLoop Initialization
+  // --------------------------------------------------------------------------
+  const techStackEl = document.getElementById("techStackLoop");
+  if (techStackEl && typeof window.LogoLoop === "function") {
+    const techStackLoop = new window.LogoLoop(techStackEl, {
+      speed: 55,
+      direction: "left",
+      pauseOnHover: true,
+      scaleOnHover: true,
+      showLabels: true,
+      fadeOut: true,
+      ariaLabel: "DevOps CI/CD Project Technology Stack",
+    });
+
+    window.addEventListener(
+      "beforeunload",
+      () => {
+        techStackLoop.destroy();
+      },
+      { once: true }
+    );
+  }
 })();

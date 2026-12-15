@@ -25,3 +25,64 @@ def test_root_route_serves_dashboard(client):
 
     html = response.get_data(as_text=True)
     assert "DevOps Service Dashboard" in html
+
+
+def test_dashboard_technology_stack_section(client):
+    """Verify that the Technology Stack LogoLoop section and all 12 project technologies render."""
+    response = client.get("/dashboard")
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+    assert 'id="tech-stack"' in html
+    assert 'id="techStackLoop"' in html
+    assert "TECHNOLOGY STACK" in html
+    assert "Powered by reliable development and automation tools." in html
+    assert "css/logo-loop.css" in html
+    assert "js/logo-loop.js" in html
+
+    expected_techs = [
+        ("Python", "svg/tech/python.svg"),
+        ("Flask", "svg/tech/flask.svg"),
+        ("Docker", "svg/tech/docker.svg"),
+        ("Docker Compose", "svg/tech/docker-compose.svg"),
+        ("GitHub Actions", "svg/tech/github-actions.svg"),
+        ("Pytest", "svg/tech/pytest.svg"),
+        ("Gunicorn", "svg/tech/gunicorn.svg"),
+        ("Linux", "svg/tech/linux.svg"),
+        ("Docker Hub", "svg/tech/docker-hub.svg"),
+        ("HTML5", "svg/tech/html5.svg"),
+        ("CSS3", "svg/tech/css3.svg"),
+        ("JavaScript", "svg/tech/javascript.svg"),
+    ]
+    for label, svg_path in expected_techs:
+        assert label in html
+        assert svg_path in html
+
+    for excluded in ("Next.js", "TypeScript", "React"):
+        assert excluded not in html
+
+
+def test_dashboard_static_tech_assets_served(client):
+    """Verify that LogoLoop assets and all 12 local technology SVGs are served with HTTP 200."""
+    asset_paths = [
+        "/static/css/logo-loop.css",
+        "/static/js/logo-loop.js",
+        "/static/svg/tech/python.svg",
+        "/static/svg/tech/flask.svg",
+        "/static/svg/tech/docker.svg",
+        "/static/svg/tech/docker-compose.svg",
+        "/static/svg/tech/github-actions.svg",
+        "/static/svg/tech/pytest.svg",
+        "/static/svg/tech/gunicorn.svg",
+        "/static/svg/tech/linux.svg",
+        "/static/svg/tech/docker-hub.svg",
+        "/static/svg/tech/html5.svg",
+        "/static/svg/tech/css3.svg",
+        "/static/svg/tech/javascript.svg",
+    ]
+    for path in asset_paths:
+        res = client.get(path)
+        assert res.status_code == 200, f"Expected 200 for {path}, got {res.status_code}"
+        if path.endswith(".svg"):
+            assert "image/svg+xml" in res.content_type
+            assert b"<svg" in res.data

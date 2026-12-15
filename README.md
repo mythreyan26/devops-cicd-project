@@ -69,8 +69,13 @@ DevOps-CICD-Project/
 │       └── ci-cd.yml          # GitHub Actions CI/CD workflow
 ├── app/
 │   ├── static/
-│   │   ├── css/dashboard.css  # Responsive dashboard styles (dark & light themes)
-│   │   └── js/dashboard.js    # Health polling & interactive API calculation logic
+│   │   ├── css/
+│   │   │   ├── dashboard.css  # Responsive dashboard styles (dark & light themes)
+│   │   │   └── logo-loop.css  # Reusable LogoLoop marquee & responsive styles
+│   │   ├── js/
+│   │   │   ├── dashboard.js   # Health polling, calculator API & LogoLoop init
+│   │   │   └── logo-loop.js   # Reusable Vanilla JS LogoLoop marquee component
+│   │   └── svg/tech/          # Local SVG logos for the 12 project technologies
 │   ├── templates/
 │   │   └── dashboard.html     # Web dashboard template
 │   ├── __init__.py            # Flask application factory (create_app)
@@ -135,7 +140,7 @@ pip install -r requirements-dev.txt
 ruff check .
 pytest -v
 ```
-All 31 automated tests pass. The test suite covers positive calculation cases, invalid inputs, numeric overflow (`1e308 * 10`, `10**400`), division by zero, booleans passed as numbers, unknown routes, dashboard rendering, and `/health` / `/api/v1/info` commit SHA reporting.
+All 33 automated tests pass. The test suite covers positive calculation cases, invalid inputs, numeric overflow (`1e308 * 10`, `10**400`), division by zero, booleans passed as numbers, unknown routes, dashboard rendering, Technology Stack LogoLoop assets, and `/health` / `/api/v1/info` commit SHA reporting.
 
 ### 5. Run the Flask App Locally
 ```bash
@@ -183,6 +188,7 @@ Access the web dashboard in any browser at `http://localhost:5000/dashboard` or 
 - **Runtime Environment Metadata:** Displays application name, version, Python runtime, and environment (`production` / `development`).
 - **Interactive API Calculator:** Allows executing real calculations and testing error handling directly against `/api/v1/calculate` with formatted JSON inspection.
 - **CI/CD Pipeline Tracker:** Visual representation of pipeline stages with links to GitHub repository, Actions workflows, and Docker Hub tags.
+- **Technology Stack LogoLoop:** Reusable vanilla JS/CSS horizontal marquee displaying 12 local SVG logos (`Python`, `Flask`, `Docker`, `Docker Compose`, `GitHub Actions`, `Pytest`, `Gunicorn`, `Linux`, `Docker Hub`, `HTML5`, `CSS3`, `JavaScript`) with pause-on-hover, scale-on-hover, hover labels, theme adaptation, and `prefers-reduced-motion` fallback.
 - **Theme Support:** Dark and light mode toggle with system preference detection and `localStorage` persistence.
 
 ---
@@ -335,7 +341,8 @@ To allow GitHub Actions to push the built Docker image to Docker Hub, add these 
 
 Verified from [ci-cd.yml](.github/workflows/ci-cd.yml) and GitHub Actions **Run #8** on `main` (PR #20 merge commit `416a7ea1ff7cb1d68de318a6e9312ab0e6749694`):
 
-- **CI (`test` job):** Passed (`ruff check .` passed with `All checks passed!`; `python -m pytest -v` passed `31/31` tests).
+- **CI (`test` job):** Passed (`ruff check .` passed with `All checks passed!`; `python -m pytest -v` passed `31/31` tests on Run #8).
 - **Security Scan & Publish (`publish` job):** Passed (`docker/build-push-action` built once with `GIT_SHA=416a7ea...`, `aquasecurity/trivy-action` `HIGH,CRITICAL` / `ignore-unfixed: true` gate passed, and the scanned image was pushed to `mythreyan26/devops-cicd-service:416a7ea1ff7cb1d68de318a6e9312ab0e6749694` and `:latest`).
 - **Deploy & Health Check (`deploy` job):** Passed (triggered Render deploy hook with `imgURL=docker.io/mythreyan26/devops-cicd-service:416a7ea1ff7cb1d68de318a6e9312ab0e6749694` and verified `/health` returned HTTP `200`, `status=healthy`, and `commit_sha=416a7ea1ff7cb1d68de318a6e9312ab0e6749694` on attempt 4).
-- **Local Verification:** `ruff check .` (`All checks passed!`), `pytest -v` (`31/31`), isolated `requirements.txt` `pip check`, and Docker Compose health check with `GIT_SHA` passed.
+- **Local Verification:** `ruff check .` (`All checks passed!`), `pytest -v` (`33/33`), isolated `requirements.txt` `pip check`, and Docker Compose health check with `GIT_SHA` passed.
+- **Project Outputs:** Verified (Live dashboard, API validation, and workflow screenshots embedded).
